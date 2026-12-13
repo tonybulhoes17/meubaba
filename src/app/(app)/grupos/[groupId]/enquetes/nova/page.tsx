@@ -184,9 +184,11 @@ export default function NovaEnquetePage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
           {([
             { key: 'general', icon: '📋', label: 'Enquete Geral', desc: 'Pergunta livre com opções' },
-            { key: 'best_of_year', icon: '🏆', label: 'Melhores da Temporada', desc: 'Votação por posição' },
+            { key: 'best_of_year', icon: '🏆', label: 'Melhores da Temporada', desc: 'Configurar a votação do ano →' },
           ] as { key: TipoEnquete; icon: string; label: string; desc: string }[]).map(t => (
-            <button key={t.key} onClick={() => setTipo(t.key)}
+            <button key={t.key} onClick={() => t.key === 'best_of_year'
+              ? router.push(`/grupos/${groupId}/premiacao/configurar`)
+              : setTipo(t.key)}
               style={{ padding: '1rem', borderRadius: '1rem', border: `2px solid ${tipo === t.key ? '#1e293b' : '#e2e8f0'}`, backgroundColor: tipo === t.key ? '#1e293b' : 'white', cursor: 'pointer', textAlign: 'left' }}>
               <p style={{ fontSize: '1.5rem', margin: '0 0 0.25rem' }}>{t.icon}</p>
               <p style={{ fontSize: '0.8rem', fontWeight: 700, color: tipo === t.key ? 'white' : '#1e293b', margin: '0 0 2px' }}>{t.label}</p>

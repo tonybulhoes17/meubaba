@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import type { Group, Season, Round, MemberRole } from '@/lib/types'
 import { formatDateShort, formatTime, getRoundStatusLabel, copyToClipboard } from '@/lib/utils'
 import ModalCriarTemporada from '@/components/grupos/ModalCriarTemporada'
+import DestaquePremiacao from '@/components/premiacao/DestaquePremiacao'
 
 interface GroupData {
   group: Group
@@ -490,6 +491,9 @@ export default function GrupoDashboard() {
       </div>
 
       <div className="max-w-lg mx-auto px-4 -mt-4 space-y-4 pb-6">
+
+        {/* DESTAQUE — Melhores da Temporada */}
+        <DestaquePremiacao groupId={groupId} isAdmin={isAdmin} local="home" />
 
         {/* BANNER ONBOARDING — admin sem temporada */}
         {!season && isAdmin && (

@@ -124,3 +124,10 @@
     padding-top: env(safe-area-inset-top);
   }
 }
+
+/* html2canvas mede a linha de base das fontes com um <img> dentro de um div invisível.
+   O img{display:block} do Tailwind quebra essa medição e o texto sai deslocado nas imagens
+   compartilhadas (cards). Esta regra atinge só esse elemento de medição. */
+body > div[style*="visibility: hidden"] > img {
+  display: inline-block !important;
+}

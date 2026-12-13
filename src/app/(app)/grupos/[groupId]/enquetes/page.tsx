@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, Plus, Trash2, ChevronRight, Lock, Eye, Clock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import DestaquePremiacao from '@/components/premiacao/DestaquePremiacao'
 
 interface Poll {
   id: string
@@ -154,7 +155,10 @@ export default function EnquetesPage() {
 
       <div style={{ maxWidth: '640px', margin: '0 auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
-        {/* Banner Melhores da Temporada */}
+        {/* Melhores da Temporada (votação anual) */}
+        <DestaquePremiacao groupId={groupId} isAdmin={isAdmin} local="enquetes" />
+
+        {/* Formato antigo (enquetes por posição) — mantido só para consulta */}
         {polls.some(p => ['best_goalkeeper','best_defender','best_left_back','best_right_back','best_midfielder','best_playmaker','best_striker'].includes(p.type)) && (
           <button onClick={() => router.push(`/grupos/${groupId}/enquetes/melhores`)}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.875rem', background: 'linear-gradient(135deg, #166534, #15803d)', border: 'none', borderRadius: '1rem', padding: '1rem', cursor: 'pointer', textAlign: 'left', boxShadow: '0 4px 16px rgba(22,101,52,0.3)' }}>

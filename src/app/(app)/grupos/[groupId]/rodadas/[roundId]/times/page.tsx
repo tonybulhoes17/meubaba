@@ -835,27 +835,48 @@ export default function TimesPage() {
           const chavesTimes = new Set(times.flatMap(t => t.jogadores.map(jt => jt.jogador.key)))
           const semTime = presentes.filter(j => !chavesTimes.has(j.key))
           if (semTime.length === 0) return null
+          // A busca fica visível enquanto houver texto digitado, mesmo com 5 ou menos
+          // jogadores — senão o filtro continua ativo sem campo para limpar e a lista "some".
+          const mostrarBusca = semTime.length > 5 || buscaSemTime.trim() !== ''
+          const semTimeFiltrados = semTime.filter(j =>
+            buscaSemTime.trim() === '' || j.full_name.toLowerCase().includes(buscaSemTime.trim().toLowerCase())
+          )
           return (
             <div style={{ backgroundColor: 'white', borderRadius: '1rem', border: '2px dashed #cbd5e1', overflow: 'hidden' }}>
               <div style={{ padding: '0.75rem 1rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: buscaSemTime || semTime.length > 5 ? '0.5rem' : '0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: mostrarBusca ? '0.5rem' : '0' }}>
                   <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', margin: 0 }}>
                     ⏳ Sem time — {semTime.length} jogador{semTime.length !== 1 ? 'es' : ''}
                   </p>
                 </div>
-                {semTime.length > 5 && (
-                  <input
-                    type="text"
-                    value={buscaSemTime}
-                    onChange={e => setBuscaSemTime(e.target.value)}
-                    placeholder="🔍 Buscar jogador..."
-                    style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1.5px solid #e2e8f0', borderRadius: '0.625rem', fontSize: '0.78rem', outline: 'none', boxSizing: 'border-box' as const, backgroundColor: 'white' }}
-                  />
+                {mostrarBusca && (
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="text"
+                      value={buscaSemTime}
+                      onChange={e => setBuscaSemTime(e.target.value)}
+                      placeholder="🔍 Buscar jogador..."
+                      style={{ width: '100%', padding: '0.5rem 2rem 0.5rem 0.75rem', border: '1.5px solid #e2e8f0', borderRadius: '0.625rem', fontSize: '0.78rem', outline: 'none', boxSizing: 'border-box' as const, backgroundColor: 'white' }}
+                    />
+                    {buscaSemTime && (
+                      <button type="button" onClick={() => setBuscaSemTime('')} aria-label="Limpar busca"
+                        style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: '0.9rem', padding: '2px' }}>
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-              {semTime
-                .filter(j => buscaSemTime.trim() === '' || j.full_name.toLowerCase().includes(buscaSemTime.toLowerCase()))
-                .map(j => {
+              {semTimeFiltrados.length === 0 && (
+                <div style={{ padding: '0.75rem 1rem', textAlign: 'center' as const }}>
+                  <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '0 0 0.375rem' }}>Nenhum jogador encontrado para “{buscaSemTime}”.</p>
+                  <button type="button" onClick={() => setBuscaSemTime('')}
+                    style={{ background: 'none', border: 'none', color: '#16a34a', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
+                    Mostrar todos ({semTime.length})
+                  </button>
+                </div>
+              )}
+              {semTimeFiltrados.map(j => {
                 const initials = j.full_name.split(' ').map(n => n[0]).slice(0, 2).join('')
                 const isMovendo = movendo?.jt.jogador.key === j.key
                 return (
@@ -877,6 +898,8 @@ export default function TimesPage() {
                           setTimes(prev => prev.map((time, idx) =>
                             idx === i ? { ...time, jogadores: [...time.jogadores, jt] } : time
                           ))
+                          // Limpa a busca após escolher, para a lista voltar completa
+                          setBuscaSemTime('')
                         }}
                           style={{ padding: '3px 8px', borderRadius: '0.5rem', border: `1.5px solid ${t.color}`, backgroundColor: t.color + '15', color: t.color, fontSize: '0.65rem', fontWeight: 700, cursor: 'pointer' }}>
                           +{t.name.split(' ')[1] ?? t.name}

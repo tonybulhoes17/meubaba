@@ -464,7 +464,20 @@ export default function GrupoDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0">⚽</div>
+            {/* Foto do jogador logado (iniciais se não tiver foto; ⚽ enquanto o perfil carrega) */}
+            <button
+              onClick={() => router.push('/perfil')}
+              aria-label="Meu perfil"
+              className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0 overflow-hidden"
+              style={{ border: '2px solid rgba(255,255,255,0.55)', padding: 0 }}>
+              {profile?.photo_url
+                ? <img src={profile.photo_url} alt={profile.full_name ?? ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : profile?.full_name
+                  ? <span style={{ color: 'white', fontSize: '1.35rem', fontWeight: 800 }}>
+                      {profile.full_name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase()}
+                    </span>
+                  : '⚽'}
+            </button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1 className="text-white text-xl font-bold">{group.name}</h1>
               {group.city && <p className="text-green-200 text-sm">📍 {group.city}</p>}

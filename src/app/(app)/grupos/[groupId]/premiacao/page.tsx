@@ -10,6 +10,7 @@ import {
   faseDaPremiacao, formatarDataHora, mensagemErro, primeiroNome, tempoRestante,
 } from '@/lib/premiacao'
 import { Avatar, CampoMelhores, CardVencedor, LinhaVencedor, compartilharCard } from '@/components/premiacao/CardsPremiacao'
+import { notificarMembros } from '@/lib/notificacoes'
 
 export default function PremiacaoPage() {
   const { groupId } = useParams<{ groupId: string }>()
@@ -31,6 +32,7 @@ export default function PremiacaoPage() {
   const [votando, setVotando] = useState<string | null>(null)
   const [cardAberto, setCardAberto] = useState<{ membro: Membro; titulo: string; emoji: string; variante: 'selecao' | 'especial' } | null>(null)
   const [gerando, setGerando] = useState(false)
+  const [liberando, setLiberando] = useState(false)
   const campoRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
 
@@ -76,6 +78,23 @@ export default function PremiacaoPage() {
   }
 
   const fase = award ? faseDaPremiacao(award, agora) : null
+  const liberado = !!award?.results_released_at
+  // Encerrada mas ainda não liberada: membros aguardam, admins já veem
+  const aguardandoLiberacao = fase === 'encerrada' && !liberado
+
+  async function liberarResultado() {
+    if (!award) return
+    if (!confirm('Liberar o resultado para todos os membros do grupo? Depois de liberado, todos poderão ver e compartilhar os vencedores.')) return
+    setLiberando(true)
+    const { data, error } = await supabase.from('season_awards')
+      .update({ results_released_at: new Date().toISOString() }).eq('id', award.id).select('*').single()
+    setLiberando(false)
+    if (error) { alert(mensagemErro(error, 'Não foi possível liberar o resultado.')); return }
+    setAward(data as Award)
+    notificarMembros(groupId, 'poll_open', '🏆 Melhores da Temporada',
+      'O resultado saiu! Veja a seleção do ano e os premiados.', { group_id: groupId, award_id: award.id }, myUserId)
+      .catch(() => {})
+  }
   // Se o prazo vencer com a tela aberta, busca o resultado
   useEffect(() => {
     if (award && fase === 'encerrada' && Object.keys(resultado).length === 0) {
@@ -137,7 +156,9 @@ export default function PremiacaoPage() {
             {award && fase !== 'rascunho' && (
               <span style={{ display: 'inline-block', marginTop: 12, fontSize: 11, fontWeight: 800, padding: '5px 12px', borderRadius: 9999,
                 backgroundColor: fase === 'aberta' ? 'rgba(34,197,94,0.18)' : 'rgba(251,191,36,0.18)', color: fase === 'aberta' ? '#86efac' : '#fcd34d' }}>
-                {fase === 'aberta' ? `● Votação aberta · ${tempoRestante(award.closes_at, agora)}` : `Resultado final · encerrada em ${formatarDataHora(award.closes_at)}`}
+                {fase === 'aberta' ? `● Votação aberta · ${tempoRestante(award.closes_at, agora)}`
+                  : aguardandoLiberacao ? `Votação encerrada · ${isAdmin ? 'resultado ainda não liberado' : 'aguardando o resultado'}`
+                  : `Resultado final · encerrada em ${formatarDataHora(award.closes_at)}`}
               </span>
             )}
           </div>
@@ -209,8 +230,40 @@ export default function PremiacaoPage() {
           </>
         )}
 
-        {/* Resultado */}
-        {award && fase === 'encerrada' && (
+        {/* Encerrada, aguardando o admin liberar (visão do membro) */}
+        {award && aguardandoLiberacao && !isAdmin && (
+          <div style={{ backgroundColor: 'white', borderRadius: 18, padding: '28px 20px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
+            <p style={{ fontSize: 40, margin: 0 }}>🔒</p>
+            <p style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', margin: '8px 0 0' }}>Votação encerrada!</p>
+            <p style={{ fontSize: 13, color: '#64748b', margin: '6px auto 0', maxWidth: 300, lineHeight: 1.5 }}>
+              Os votos já foram apurados. O resultado será revelado pelos administradores do grupo em breve.
+            </p>
+          </div>
+        )}
+
+        {/* Encerrada, aguardando liberação (visão do admin) */}
+        {award && aguardandoLiberacao && isAdmin && (
+          <div style={{ borderRadius: 18, padding: 16, background: 'linear-gradient(135deg, #0f172a, #1e293b)', boxShadow: '0 8px 24px rgba(15,23,42,0.25)' }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(251,191,36,0.15)' }}>
+                <Lock size={18} color="#fbbf24" />
+              </div>
+              <div style={{ flex: 1 }}>
+                <p style={{ color: '#fcd34d', fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', margin: 0 }}>Só administradores veem</p>
+                <p style={{ color: 'white', fontSize: 15, fontWeight: 900, margin: '2px 0 0' }}>Resultado ainda não liberado</p>
+                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, margin: '3px 0 0', lineHeight: 1.45 }}>
+                  Confira os vencedores abaixo. Quando quiser, revele para o grupo: todos recebem uma notificação.
+                </p>
+              </div>
+            </div>
+            <button onClick={liberarResultado} disabled={liberando} style={{ ...botaoOuro, width: '100%', marginTop: 14 }}>
+              {liberando ? <Loader2 size={16} className="animate-spin" /> : '🎉 Liberar resultado para todos'}
+            </button>
+          </div>
+        )}
+
+        {/* Resultado (membros: após liberação; admins: assim que encerra) */}
+        {award && fase === 'encerrada' && (liberado || isAdmin) && (
           <>
             {posicoes.length > 0 && (
               <div>

@@ -63,8 +63,18 @@ export default function DestaquePremiacao({ groupId, isAdmin, local }: { groupId
     )
   }
 
-  // encerrada
-  const dias = (carregadoEm - new Date(award.closes_at).getTime()) / 86400000
+  // encerrada, resultado ainda não liberado
+  if (!award.results_released_at) {
+    if (isAdmin) {
+      return <Cartao onClick={() => ir()} destaque rotulo="🔒 Só administradores veem" titulo="Votação encerrada"
+        sub="Confira o resultado e libere para o grupo" acao="Liberar" />
+    }
+    return <Cartao onClick={() => ir()} rotulo="Votação encerrada" titulo="Melhores da Temporada"
+      sub="O resultado será revelado em breve" acao="Ver" />
+  }
+
+  // resultado liberado
+  const dias = (carregadoEm - new Date(award.results_released_at).getTime()) / 86400000
   if (local === 'home' && dias > DIAS_RESULTADO_NA_HOME) return null
   return <Cartao onClick={() => ir()} destaque rotulo="🎉 Resultado saiu!" titulo="Melhores da Temporada" sub="Veja a seleção do ano e compartilhe os cards" acao="Ver" />
 }

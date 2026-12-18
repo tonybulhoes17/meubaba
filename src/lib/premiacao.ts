@@ -54,6 +54,8 @@ export interface Award {
   status: 'draft' | 'open'
   closes_at: string
   opened_at: string | null
+  /** null = resultado visível só para admins */
+  results_released_at: string | null
   created_at: string
 }
 
